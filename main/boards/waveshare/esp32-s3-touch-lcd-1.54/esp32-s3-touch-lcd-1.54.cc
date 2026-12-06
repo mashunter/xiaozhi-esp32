@@ -61,6 +61,14 @@ private:
     PowerManager* power_manager_ = nullptr;
     PowerSaveTimer* power_save_timer_ = nullptr;
 
+    void SwitchToCyberDesk() {
+        const esp_partition_t* p = esp_partition_find_first(
+            ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_1, NULL);
+        if (p != nullptr && esp_ota_set_boot_partition(p) == ESP_OK) {
+            esp_restart();
+        }
+    }
+
     void InitializePowerManager() {
         power_manager_ = new PowerManager(BATTERY_CHARGING_PIN, BATTERY_ADC_PIN, BATTERY_EN_PIN);
         power_manager_->PowerON();
@@ -261,6 +269,14 @@ private:
             GetDisplay()->ShowNotification(Lang::Strings::MUTED);
         });
 
+        volume_up_button_.OnMultipleClick([this]() {
+            SwitchToCyberDesk();
+        }, 3);
+
+        volume_down_button_.OnMultipleClick([this]() {
+            SwitchToCyberDesk();
+        }, 3);
+
 #if CONFIG_USE_DEVICE_AEC
         volume_down_button_.OnDoubleClick([this]() {
             auto& app = Application::GetInstance();
@@ -279,6 +295,13 @@ private:
             "**CAUTION** You must ask the user to confirm this action.",
             PropertyList(), [this](const PropertyList& properties) {
                 EnterWifiConfigMode();
+                return true;
+            });
+
+        mcp_server.AddTool("self.system.return_to_desktop",
+            "Exit Xiaozhi AI and return to the Cyber Desk home launcher or Cyber Fish Tank aquarium.",
+            PropertyList(), [this](const PropertyList& properties) {
+                SwitchToCyberDesk();
                 return true;
             });
     }
